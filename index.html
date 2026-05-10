@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WhatsApp Clone</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <style>
+        :root {
+            --wa-green: #075E54;
+            --wa-green-dark: #128C7E;
+            --wa-green-light: #25D366;
+            --wa-teal: #128C7E;
+            --wa-bg: #ece5dd;
+            --wa-chat-bg: #e5ddd5;
+            --wa-message-out: #dcf8c6;
+            --wa-message-in: #ffffff;
+            --wa-text-main: #303030;
+            --wa-text-secondary: #667781;
+            --wa-blue: #34b7f1;
+            --wa-white: #ffffff;
+            --wa-gray-light: #f0f2f5;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Roboto', sans-serif;
+        }
+
+        body {
+            background-color: var(--wa-gray-light);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        #app-container {
+            width: 100%;
+            height: 100%;
+            max-width: 500px;
+            background: white;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            flex-direction: column;
+            background: white;
+            z-index: 10;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        #login-screen {
+            padding: 40px 20px;
+            text-align: center;
+            justify-content: center;
+        }
+
+        .login-content h1 {
+            color: var(--wa-green-dark);
+            margin-bottom: 20px;
+            font-size: 24px;
+        }
+
+        .login-content p {
+            color: var(--wa-text-secondary);
+            font-size: 14px;
+            line-height: 1.5;
+            margin-bottom: 30px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+            border-bottom: 2px solid var(--wa-green-light);
+            padding: 10px 0;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-group select {
+            border: none;
+            background: none;
+            font-size: 16px;
+            margin-left: 10px;
+            outline: none;
+        }
+
+        .input-group input {
+            border: none;
+            background: none;
+            font-size: 18px;
+            flex: 1;
+            outline: none;
+            text-align: left;
+            letter-spacing: 1px;
+        }
+
+        .btn-primary {
+            background-color: var(--wa-green-light);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 4px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        .btn-google {
+            background-color: white;
+            color: #757575;
+            border: 1px solid #ddd;
+            padding: 10px 20px;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin: 20px auto 0;
+            width: 100%;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+
+        .btn-google img {
+            width: 18px;
+            height: 18px;
+        }
+
+        .or-divider {
+            display: flex;
+            align-items: center;
+            text-align: center;
+            margin: 20px 0;
+            color: var(--wa-text-secondary);
+            font-size: 12px;
+        }
+
+        .or-divider::before, .or-divider::after {
+            content: '';
+            flex: 1;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .or-divider:not(:empty)::before {
+            margin-left: .5em;
+        }
+
+        .or-divider:not(:empty)::after {
+            margin-right: .5em;
+        }
+
+        #otp-screen {
+            padding: 40px 20px;
+            text-align: center;
+        }
+
+        .otp-inputs {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin: 30px 0;
+            direction: ltr;
+        }
+
+        .otp-inputs input {
+            width: 40px;
+            height: 50px;
+            border: none;
+            border-bottom: 2px solid var(--wa-green-light);
+            text-align: center;
+            font-size: 24px;
+            outline: none;
+        }
+
+        #main-screen {
+            background: var(--wa-gray-light);
+        }
+
+        .header {
+            background-color: var(--wa-green-dark);
+            color: white;
+            padding: 15px 15px 0 15px;
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .header-top h2 {
+            font-size: 20px;
+            font-weight: 500;
+        }
+
+        .header-icons i {
+            margin-right: 20px;
+            font-size: 18px;
+            cursor: pointer;
+        }
+
+        /* Profile Screen Styles */
+        .profile-container {
+            padding: 20px;
+            text-align: center;
+        }
+
+        .profile-avatar {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            margin: 0 auto 20px;
+            position: relative;
+            border: 3px solid var(--wa-green-light);
+            overflow: hidden;
+        }
+
+        .profile-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .profile-input-group {
+            text-align: right;
+            margin-bottom: 20px;
+        }
+
+        .profile-input-group label {
+            display: block;
+            font-size: 14px;
+            color: var(--wa-green-dark);
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        .profile-input-group input {
+            width: 100%;
+            padding: 10px;
+            border: none;
+            border-bottom: 2px solid #ddd;
+            outline: none;
+            font-size: 16px;
+        }
+
+        .profile-input-group input:focus {
+            border-bottom-color: var(--wa-green-light);
+        }
+
+        .username-tag {
+            font-size: 12px;
+            color: var(--wa-text-secondary);
+            margin-top: 5px;
+            display: block;
+        }
+
+        .tabs {
+            display: flex;
+            text-align: center;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 12px 0;
+            font-size: 14px;
+            font-weight: 500;
+            text-transform: uppercase;
+            color: rgba(255,255,255,0.7);
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+        }
+
+        .tab.active {
+            color: white;
+            border-bottom-color: white;
+        }
+
+        .chat-list {
+            flex: 1;
+            overflow-y: auto;
+            background: white;
+        }
+
+        .chat-item {
+            display: flex;
+            padding: 12px 15px;
+            align-items: center;
+            cursor: pointer;
+            border-bottom: 1px solid #f2f2f2;
+        }
+
+        .chat-item:hover {
+            background-color: #f5f5f5;
+        }
+
+        .avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background-color: #ddd;
+            margin-left: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .chat-info {
+            flex: 1;
+        }
+
+        .chat-info-top {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+        }
+
+        .chat-info-top h4 {
+            font-size: 16px;
+            font-weight: 500;
+            color: var(--wa-text-main);
+        }
+
+        .chat-info-top .time {
+            font-size: 12px;
+            color: var(--wa-text-secondary);
+        }
+
+        .chat-info-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chat-info-bottom p {
+            font-size: 14px;
+            color: var(--wa-text-secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 250px;
+        }
+
+        .unread-badge {
+            background-color: var(--wa-green-light);
+            color: white;
+            font-size: 12px;
+            padding: 2px 6px;
+            border-radius: 10px;
+        }
+
+        .fab {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background-color: var(--wa-green-light);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+            cursor: pointer;
+            z-index: 20;
+        }
+
+        #chat-window {
+            z-index: 30;
+        }
+
+        .chat-header {
+            background-color: var(--wa-green-dark);
+            color: white;
+            padding: 10px;
+            display: flex;
+            align-items: center;
+        }
+
+        .chat-header .back-btn {
+            margin-left: 10px;
+            cursor: pointer;
+        }
+
+        .chat-header .contact-info {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .chat-header .contact-info .avatar {
+            width: 35px;
+            height: 35px;
+            margin-left: 10px;
+        }
+
+        .chat-header .contact-info .details h4 {
+            font-size: 16px;
+            font-weight: 500;
+        }
+
+        .chat-header .contact-info .details p {
+            font-size: 12px;
+            opacity: 0.8;
+        }
+
+        .chat-header .header-icons i {
+            margin-right: 15px;
+        }
+
+        .message-area {
+            flex: 1;
+            padding: 15px;
+            background-color: var(--wa-chat-bg);
+            background-image: url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png');
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .message {
+            max-width: 80%;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            position: relative;
+            box-shadow: 0 1px 1px rgba(0,0,0,0.1);
+        }
+
+        .message.received {
+            align-self: flex-start;
+            background-color: var(--wa-message-in);
+            border-top-right-radius: 0;
+        }
+
+        .message.sent {
+            align-self: flex-end;
+            background-color: var(--wa-message-out);
+            border-top-left-radius: 0;
+        }
+
+        .message .time {
+            font-size: 10px;
+            color: var(--wa-text-secondary);
+            margin-top: 4px;
+            display: block;
+            text-align: left;
+        }
+
+        .message.sent .time {
+            text-align: right;
+        }
+
+        .message.sent .status {
+            font-size: 12px;
+            color: var(--wa-blue);
+            margin-right: 4px;
+        }
+
+        .chat-input-area {
+            background-color: #f0f2f5;
+            padding: 8px 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .input-container {
+            flex: 1;
+            background: white;
+            border-radius: 25px;
+            padding: 5px 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .input-container input {
+            flex: 1;
+            border: none;
+            outline: none;
+            padding: 8px 0;
+            font-size: 16px;
+        }
+
+        .input-container i {
+            color: var(--wa-text-secondary);
+            cursor: pointer;
+        }
+
+        .mic-btn {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background-color: var(--wa-green-dark);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        #call-screen {
+            background-color: #075E54;
+            color: white;
+            z-index: 100;
+            text-align: center;
+            padding: 60px 20px;
+            justify-content: space-between;
+        }
+
+        .call-user-info .avatar {
+            width: 120px;
+            height: 120px;
+            margin: 0 auto 20px;
+            border: 2px solid rgba(255,255,255,0.2);
+        }
+
+        .call-user-info h2 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .call-status {
+            font-size: 16px;
+            opacity: 0.8;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.4; }
+            50% { opacity: 1; }
+            100% { opacity: 0.4; }
+        }
+
+        .call-controls {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        .call-btn {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .call-btn:active {
+            transform: scale(0.9);
+        }
+
+        .call-btn.end {
+            background-color: #ff3b30;
+        }
+
+        .call-btn.action {
+            background-color: rgba(255,255,255,0.2);
+        }
+
+        .slide-in {
+            animation: slideIn 0.3s forwards;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); }
+            to { transform: translateX(0); }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.3s forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+    <div id="login-screen" class="screen active">
+        <div class="login-content">
+            <h1>أهلاً بك في واتساب</h1>
+            <p>أدخل رقم هاتفك للبدء.</p>
+            <div class="input-group">
+                <select id="country-code">
+                    <option value="+20">مصر (+20)</option>
+                    <option value="+966">السعودية (+966)</option>
+                </select>
+                <input type="tel" id="phone-input" placeholder="0123456789">
+            </div>
+            <button class="btn-primary" onclick="handlePhoneLogin()">التالي</button>
+            <div class="or-divider">أو</div>
+            <button class="btn-google" onclick="handleGoogleLogin()">
+                <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google">
+                متابعة باستخدام جوجل
+            </button>
+        </div>
+    </div>
+
+    <div id="otp-screen" class="screen">
+        <div class="login-content">
+            <h1>التحقق من الرقم</h1>
+            <p id="otp-message">تم إرسال كود التحقق.</p>
+            <div class="otp-inputs">
+                <input type="text" maxlength="1" onkeyup="otpNext(this, event)">
+                <input type="text" maxlength="1" onkeyup="otpNext(this, event)">
+                <input type="text" maxlength="1" onkeyup="otpNext(this, event)">
+                <input type="text" maxlength="1" onkeyup="otpNext(this, event)">
+                <input type="text" maxlength="1" onkeyup="otpNext(this, event)">
+                <input type="text" maxlength="1" onkeyup="otpNext(this, event)">
+            </div>
+            <button class="btn-primary" onclick="verifyOTP()">تحقق</button>
+        </div>
+    </div>
+
+    <div id="main-screen" class="screen">
+        <div class="header">
+            <div class="header-top">
+                <h2>واتساب</h2>
+                <div class="header-icons">
+                    <i class="fas fa-camera"></i>
+                    <i class="fas fa-search"></i>
+                    <i class="fas fa-user" onclick="goToScreen('profile-screen'); loadProfileData();"></i>
+                    <i class="fas fa-ellipsis-v"></i>
+                </div>
+            </div>
+            <div class="tabs">
+                <div class="tab active" onclick="switchTab(0)">الدردشات</div>
+                <div class="tab" onclick="switchTab(1)">المستجدات</div>
+                <div class="tab" onclick="switchTab(2)">المكالمات</div>
+            </div>
+        </div>
+        <div class="chat-list" id="chat-list"></div>
+        
+        <!-- نافذة البحث عن مستخدمين -->
+         <div id="search-container" style="display:none; padding: 10px; background: #fff; border-bottom: 1px solid #ddd;">
+             <div style="display: flex; gap: 10px;">
+                 <input type="text" id="search-input" placeholder="ابحث باليوزر أو الإيميل..." style="flex: 1; padding: 8px; border: 1px solid #ddd; border-radius: 4px; outline: none;">
+                 <button onclick="startNewChat()" style="background: var(--wa-green-light); color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer;">بدء دردشة</button>
+             </div>
+         </div>
+
+        <div class="fab" onclick="toggleSearch()">
+            <i class="fas fa-comment-alt"></i>
+        </div>
+    </div>
+
+    <!-- Profile Screen -->
+    <div id="profile-screen" class="screen">
+        <div class="header">
+            <div class="header-top">
+                <div style="display: flex; align-items: center; gap: 15px;">
+                    <i class="fas fa-arrow-right" onclick="goToScreen('main-screen')"></i>
+                    <h2>الملف الشخصي</h2>
+                </div>
+            </div>
+        </div>
+        <div class="profile-container">
+            <div class="profile-avatar">
+                <img id="profile-img-display" src="https://via.placeholder.com/150" alt="Profile">
+            </div>
+            
+            <div class="profile-input-group">
+                <label>الاسم</label>
+                <input type="text" id="profile-name-input" placeholder="أدخل اسمك...">
+            </div>
+
+            <div class="profile-input-group">
+                <label>اسم المستخدم (اليوزر)</label>
+                <input type="text" id="profile-username-input" placeholder="مثال: kero_2024">
+                <span class="username-tag">هذا الاسم سيستخدمه الآخرون للعثور عليك.</span>
+            </div>
+
+            <div class="profile-input-group">
+                <label>رابط الصورة (URL)</label>
+                <input type="text" id="profile-photo-input" placeholder="ضع رابط صورتك هنا...">
+            </div>
+
+            <button class="btn-primary" onclick="saveProfileData()">حفظ التغييرات</button>
+            <button class="btn-google" style="margin-top: 15px; background: #fff; color: #ff3b30; border-color: #ff3b30;" onclick="auth.signOut()">تسجيل الخروج</button>
+        </div>
+    </div>
+
+    <div id="chat-window" class="screen">
+        <div class="chat-header">
+            <div class="back-btn" onclick="goToScreen('main-screen')">
+                <i class="fas fa-arrow-right"></i>
+            </div>
+            <div class="contact-info">
+                <div class="avatar" id="active-avatar"><img src=""></div>
+                <div class="details">
+                    <h4 id="active-name"></h4>
+                    <p>متصل الآن</p>
+                </div>
+            </div>
+            <div class="header-icons">
+                <i class="fas fa-video" onclick="startCall('video')"></i>
+                <i class="fas fa-phone" onclick="startCall('voice')"></i>
+                <i class="fas fa-ellipsis-v"></i>
+            </div>
+        </div>
+        <div class="message-area" id="message-area"></div>
+        <div class="chat-input-area">
+            <div class="input-container">
+                <i class="far fa-smile"></i>
+                <input type="text" id="chat-input" placeholder="رسالة">
+                <i class="fas fa-paperclip"></i>
+            </div>
+            <div class="mic-btn" onclick="sendMessage()">
+                <i class="fas fa-paper-plane"></i>
+            </div>
+        </div>
+    </div>
+
+    <div id="call-screen" class="screen">
+        <div class="call-user-info">
+            <div class="avatar" id="call-avatar"><img src=""></div>
+            <h2 id="call-name"></h2>
+            <p class="call-status">جاري الاتصال...</p>
+        </div>
+        <div class="call-controls">
+            <div class="call-btn action"><i class="fas fa-microphone-slash"></i></div>
+            <div class="call-btn end" onclick="goToScreen('chat-window')"><i class="fas fa-phone-slash" style="transform: rotate(135deg);"></i></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- إعدادات Firebase (تم التحديث ببياناتك الحقيقية) ---
+    const firebaseConfig = {
+        apiKey: "AIzaSyDUVcbAieI5KoTqOhgQ6DsjYsmLH4TRLGA",
+        authDomain: "app-kero.firebaseapp.com",
+        databaseURL: "https://app-kero-default-rtdb.firebaseio.com",
+        projectId: "app-kero",
+        storageBucket: "app-kero.firebasestorage.app",
+        messagingSenderId: "96513589982",
+        appId: "1:96513589982:web:63586e509fa241650ff84f",
+        measurementId: "G-3JVB30E6WV"
+    };
+
+    // تهيئة Firebase
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+
+    const state = {
+        user: null,
+        chats: [],
+        activeChat: null,
+        unsubscribeMessages: null
+    };
+
+    // --- وظائف التنقل ---
+    function goToScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => {
+            s.classList.remove('active');
+            s.style.display = 'none';
+        });
+        const target = document.getElementById(id);
+        if (target) {
+            target.style.display = 'flex';
+            target.classList.add('active');
+        }
+    }
+
+    // --- تسجيل الدخول بجوجل (حقيقي) ---
+    async function handleGoogleLogin() {
+        const provider = new firebase.auth.GoogleAuthProvider();
+        try {
+            console.log("Starting Google login...");
+            const result = await auth.signInWithPopup(provider);
+            state.user = result.user;
+            console.log("Login success:", state.user.displayName);
+
+            // حفظ المستخدم في قاعدة البيانات
+            await db.collection('users').doc(state.user.uid).set({
+                name: state.user.displayName,
+                email: state.user.email,
+                photo: state.user.photoURL,
+                lastSeen: firebase.firestore.FieldValue.serverTimestamp()
+            }, { merge: true });
+            
+            goToScreen('main-screen');
+            loadChats();
+        } catch (error) {
+            console.error("Firebase Login Error Details:", error);
+            
+            let errorMsg = "حدث خطأ أثناء تسجيل الدخول.";
+            if (error.code === 'auth/operation-not-allowed') {
+                errorMsg += "\n\nالسبب: لم يتم تفعيل تسجيل الدخول بجوجل في لوحة تحكم Firebase.";
+            } else if (error.code === 'auth/popup-blocked') {
+                errorMsg += "\n\nالسبب: تم حظر النافذة المنبثقة من قبل المتصفح.";
+            } else if (error.code === 'auth/unauthorized-domain') {
+                errorMsg += "\n\nالسبب: هذا النطاق (Domain) غير مصرح له بتسجيل الدخول.";
+            } else {
+                errorMsg += "\n\nالتفاصيل: " + error.message;
+            }
+            
+            alert(errorMsg);
+        }
+    }
+
+    // --- تحميل المحادثات من قاعدة البيانات ---
+    function loadChats() {
+        db.collection('chats')
+          .where('users', 'array-contains', state.user.uid)
+          .onSnapshot(snapshot => {
+              state.chats = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+              renderChatList();
+          });
+    }
+
+    function renderChatList() {
+        const list = document.getElementById('chat-list');
+        if (state.chats.length === 0) {
+            list.innerHTML = '<div style="padding: 20px; text-align: center; color: #666;">لا توجد محادثات بعد. ابدأ دردشة جديدة!</div>';
+            return;
+        }
+        list.innerHTML = state.chats.map(chat => {
+            const otherUser = chat.userNames.find(name => name !== state.user.displayName);
+            return `
+                <div class="chat-item" onclick="openChat('${chat.id}', '${otherUser}')">
+                    <div class="avatar"><img src="https://ui-avatars.com/api/?name=${otherUser}"></div>
+                    <div class="chat-info">
+                        <div class="chat-info-top"><h4>${otherUser}</h4><span>الآن</span></div>
+                        <div class="chat-info-bottom"><p>${chat.lastMessage || 'لا توجد رسائل'}</p></div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    // --- فتح المحادثة وتحميل الرسائل في الوقت الفعلي ---
+    function openChat(chatId, otherUserName) {
+        state.activeChat = { id: chatId, name: otherUserName };
+        document.getElementById('active-name').innerText = otherUserName;
+        document.getElementById('active-avatar').querySelector('img').src = `https://ui-avatars.com/api/?name=${otherUserName}`;
+        
+        // إلغاء الاشتراك السابق إذا وجد
+        if (state.unsubscribeMessages) state.unsubscribeMessages();
+
+        // استماع للرسائل الجديدة
+        state.unsubscribeMessages = db.collection('chats').doc(chatId).collection('messages')
+            .orderBy('timestamp', 'asc')
+            .onSnapshot(snapshot => {
+                const msgs = snapshot.docs.map(doc => doc.data());
+                renderMessages(msgs);
+            });
+
+        goToScreen('chat-window');
+    }
+
+    function renderMessages(msgs) {
+        const area = document.getElementById('message-area');
+        area.innerHTML = msgs.map(m => `
+            <div class="message ${m.senderId === state.user.uid ? 'sent' : 'received'}">
+                ${m.text}
+                <span class="time">${m.timestamp ? new Date(m.timestamp.toDate()).toLocaleTimeString('ar-EG', {hour: '2-digit', minute:'2-digit'}) : '...'}</span>
+            </div>
+        `).join('');
+        area.scrollTop = area.scrollHeight;
+    }
+
+    // --- إرسال رسالة حقيقية ---
+    async function sendMessage() {
+        const input = document.getElementById('chat-input');
+        const text = input.value.trim();
+        if (!text || !state.activeChat) return;
+
+        const messageData = {
+            text: text,
+            senderId: state.user.uid,
+            timestamp: firebase.firestore.FieldValue.serverTimestamp()
+        };
+
+        input.value = '';
+        
+        try {
+            await db.collection('chats').doc(state.activeChat.id).collection('messages').add(messageData);
+            await db.collection('chats').doc(state.activeChat.id).update({
+                lastMessage: text,
+                lastTimestamp: firebase.firestore.FieldValue.serverTimestamp()
+            });
+        } catch (error) {
+            console.error("خطأ في إرسال الرسالة:", error);
+        }
+    }
+
+    // --- وظائف الملف الشخصي ---
+    async function loadProfileData() {
+        const doc = await db.collection('users').doc(state.user.uid).get();
+        if (doc.exists) {
+            const data = doc.data();
+            document.getElementById('profile-name-input').value = data.name || '';
+            document.getElementById('profile-username-input').value = data.username || '';
+            document.getElementById('profile-photo-input').value = data.photo || '';
+            document.getElementById('profile-img-display').src = data.photo || 'https://ui-avatars.com/api/?name=' + data.name;
+        }
+    }
+
+    async function saveProfileData() {
+        const name = document.getElementById('profile-name-input').value.trim();
+        const username = document.getElementById('profile-username-input').value.trim().toLowerCase();
+        const photo = document.getElementById('profile-photo-input').value.trim();
+
+        if (!name || !username) return alert('برجاء إدخال الاسم واسم المستخدم');
+        
+        // التحقق من أن اليوزر غير مأخوذ (Unique)
+        const usernameCheck = await db.collection('users').where('username', '==', username).get();
+        if (!usernameCheck.empty && usernameCheck.docs[0].id !== state.user.uid) {
+            return alert('اسم المستخدم هذا مأخوذ بالفعل، اختر اسماً آخر.');
+        }
+
+        try {
+            await db.collection('users').doc(state.user.uid).update({
+                name: name,
+                username: username,
+                photo: photo
+            });
+            alert('تم حفظ البيانات بنجاح!');
+            goToScreen('main-screen');
+        } catch (error) {
+            console.error("Error updating profile:", error);
+            alert('حدث خطأ أثناء الحفظ.');
+        }
+    }
+
+    // --- ميزات إضافية لإدارة المحادثات ---
+    function toggleSearch() {
+        const container = document.getElementById('search-container');
+        container.style.display = container.style.display === 'none' ? 'block' : 'none';
+    }
+
+    async function startNewChat() {
+        const query = document.getElementById('search-input').value.trim().toLowerCase();
+        if (!query) return alert('برجاء إدخال اليوزر أو الإيميل');
+
+        try {
+            // البحث باليوزر أولاً ثم بالإيميل
+            let userSnapshot = await db.collection('users').where('username', '==', query).get();
+            if (userSnapshot.empty) {
+                userSnapshot = await db.collection('users').where('email', '==', query).get();
+            }
+
+            if (userSnapshot.empty) return alert('هذا المستخدم غير موجود');
+
+            const otherUser = userSnapshot.docs[0].data();
+            const otherUserId = userSnapshot.docs[0].id;
+
+            if (otherUserId === state.user.uid) return alert('لا يمكنك بدء دردشة مع نفسك');
+
+            // التأكد من عدم وجود محادثة سابقة
+            const chatSnapshot = await db.collection('chats')
+                .where('users', 'array-contains', state.user.uid)
+                .get();
+            
+            let existingChat = chatSnapshot.docs.find(doc => doc.data().users.includes(otherUserId));
+
+            if (existingChat) {
+                openChat(existingChat.id, otherUser.name);
+                toggleSearch();
+                return;
+            }
+
+            // إنشاء محادثة جديدة
+            const newChat = await db.collection('chats').add({
+                users: [state.user.uid, otherUserId],
+                userNames: [state.user.displayName, otherUser.name],
+                lastMessage: '',
+                lastTimestamp: firebase.firestore.FieldValue.serverTimestamp()
+            });
+
+            openChat(newChat.id, otherUser.name);
+            toggleSearch();
+            document.getElementById('search-input').value = '';
+        } catch (error) {
+            console.error("خطأ في بدء الدردشة:", error);
+            alert("حدث خطأ ما، حاول مرة أخرى.");
+        }
+    }
+
+    // وظائف إضافية للمحاكاة
+    function handlePhoneLogin() { alert('ميزة التحقق عبر الهاتف تتطلب إعدادات إضافية في Firebase. جرب الدخول بجوجل حالياً.'); }
+    function otpNext(el, e) { if (e.key === 'Backspace' && !el.value && el.previousElementSibling) el.previousElementSibling.focus(); else if (el.value && el.nextElementSibling) el.nextElementSibling.focus(); }
+    function switchTab(idx) { document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', i === idx)); }
+
+    window.onload = () => {
+        auth.onAuthStateChanged(user => {
+            if (user) {
+                state.user = user;
+                goToScreen('main-screen');
+                loadChats();
+            } else {
+                goToScreen('login-screen');
+            }
+        });
+    };
+</script>
+</body>
+</html>
